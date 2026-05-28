@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlavorFinder | Recipe Finder System</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased flex flex-col">
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-full max-w-[calc(100vw-2rem)] sm:max-w-md pointer-events-none"></div>
+
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm w-full">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 font-bold text-xl sm:text-2xl text-emerald-600 truncate shrink-0">
+                <span>FlavorFinder</span>
+            </div>
+            <nav class="flex items-center gap-2 sm:gap-6 shrink-0">
+                <button id="nav-search" class="text-emerald-600 border-b-2 border-emerald-500 font-medium px-2 py-1 text-sm sm:text-base cursor-pointer whitespace-nowrap transition-colors">Search Recipes</button>
+                <button id="nav-favorites" class="text-slate-500 hover:text-emerald-500 font-medium px-2 py-1 text-sm sm:text-base transition-colors relative cursor-pointer whitespace-nowrap">
+                    My Favorites
+                    <span id="fav-count" class="absolute -top-1.5 -right-2.5 bg-rose-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold hidden">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <section id="search-section" class="space-y-6 sm:space-y-8 block">
+            <div class="text-center max-w-2xl mx-auto space-y-3 sm:space-y-4">
+                <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl text-slate-900 break-words">Discover Delicious Recipes</h1>
+                <p class="text-sm sm:text-base text-slate-500 px-2">Search by meal name, or filter by category and global cuisines.</p>
+                
+                <div class="relative max-w-xl mx-auto mt-4 sm:mt-6 px-1">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-sm sm:text-base"></i>
+                    </span>
+                    <input type="text" id="search-input" placeholder="Type to search (e.g., chicken, pasta)..." 
+                           class="w-full pl-9 pr-9 py-2.5 sm:py-3 bg-white border border-slate-300 rounded-xl shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-sm sm:text-base">
+                    <button id="clear-search" class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 hover:text-slate-600 hidden cursor-pointer">
+                        <i class="fa-solid fa-circle-xmark text-sm sm:text-base"></i>
+                    </button>
+                </div>
+
+                <div id="search-history" class="flex flex-wrap justify-center items-center gap-1.5 text-xs sm:text-sm text-slate-500 pt-1 px-2 min-h-[24px]"></div>
+            </div>
+
+            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between w-full">
+                <div class="flex flex-wrap gap-2 sm:gap-3 items-center w-full sm:w-auto">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0">Filters:</span>
+                    <select id="filter-category" class="flex-1 sm:flex-initial bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer min-w-[120px]">
+                        <option value="">All Categories</option>
+                        <option value="Seafood">Seafood</option>
+                        <option value="Chicken">Chicken</option>
+                        <option value="Dessert">Dessert</option>
+                        <option value="Vegetarian">Vegetarian</option>
+                        <option value="Beef">Beef</option>
+                    </select>
+                    <select id="filter-area" class="flex-1 sm:flex-initial bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer min-w-[120px]">
+                        <option value="">All Regions</option>
+                        <option value="American">American</option>
+                        <option value="Italian">Italian</option>
+                        <option value="Japanese">Japanese</option>
+                        <option value="Mexican">Mexican</option>
+                        <option value="French">French</option>
+                    </select>
+                </div>
+                <div class="text-[11px] sm:text-xs text-slate-400 font-medium sm:text-right w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100" id="results-count">Showing default suggestions</div>
+            </div>
+
+            <div id="loading-spinner" class="hidden flex flex-col items-center justify-center py-16 w-full">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-500"></div>
+                <p class="mt-3 text-xs sm:text-sm text-slate-400 font-medium">Fetching delicious recipes...</p>
+            </div>
+
+            <div id="recipe-grid" class="grid grid-cols-1 gap-4 sm:gap-6 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 w-full"></div>
+        </section>
+
+        <section id="favorites-section" class="space-y-6 hidden w-full">
+            <div class="border-b border-slate-200 pb-3 sm:pb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">❤️ Your Saved Recipes</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">Manage your cookbook, customize notes, and track ratings.</p>
+            </div>
+            
+            <div id="favorites-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 w-full"></div>
+            <div id="favorites-empty" class="text-center py-16 hidden max-w-sm mx-auto">
+                <i class="fa-regular fa-bookmark text-4xl sm:text-5xl text-slate-300 mb-3 block"></i>
+                <p class="text-base sm:text-lg font-medium text-slate-500">No favorite recipes saved yet.</p>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">Start exploring items and hit save to append assets here!</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="w-full mt-auto py-4 border-t border-slate-200 bg-white text-center shrink-0">
+        <p class="text-xs sm:text-sm font-semibold tracking-wide text-slate-400 uppercase">
+            Developed by <span class="text-emerald-600 font-bold">Bossing's</span>
+        </p>
+    </footer>
+
+    <div id="recipe-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 hidden" aria-modal="true" role="dialog">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" id="close-modal-bg"></div>
+        
+        <div class="bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all w-full max-w-3xl max-h-[90vh] md:max-h-[85vh] relative z-10 border border-slate-100 flex flex-col">
+            <div class="absolute top-3 right-3 sm:top-4 sm:right-4 z-30">
+                <button id="close-modal-btn" class="bg-white/90 shadow-xs text-slate-500 rounded-full h-8 w-8 flex items-center justify-center hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer border border-slate-200/60">
+                    <i class="fa-solid fa-xmark text-sm sm:text-base"></i>
+                </button>
+            </div>
+            <div id="modal-body-content" class="overflow-y-auto w-full h-full"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
